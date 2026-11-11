@@ -1,0 +1,13 @@
+# Foundry build output
+out/
+cache/
+broadcast/*/31337/
+
+# Secrets — never commit these
+.env
+
+# Editors / OS
+.DS_Store
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
