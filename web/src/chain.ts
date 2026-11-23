@@ -6,13 +6,16 @@ import {
   erc20Abi,
   formatUnits,
   http,
+  parseAbi,
   parseUnits,
   type Address,
   type Hex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { handoffAbi, usdcErrorsAbi } from "./abi";
-import { DEMO_ACCOUNTS, HANDOFF_ADDRESS, RPC_URL, USDC_ADDRESS, chain } from "./config";
+import { DEMO_ACCOUNTS, EXPLORER, HANDOFF_ADDRESS, IS_TESTNET, RPC_URL, USDC_ADDRESS, chain } from "./config";
+
+export const explorerLink = (kind: "tx" | "address", value: string) => (EXPLORER ? `${EXPLORER}/${kind}/${value}` : null);
 
 // Reads go through one shared public client. Writes are signed by the selected demo account.
 export const publicClient = createPublicClient({ chain, transport: http(RPC_URL) });
@@ -67,6 +70,19 @@ export async function approveUsdc(wallet: Wallet, amount: bigint) {
   await publicClient.waitForTransactionReceipt({ hash });
 }
 
+/** Test USDC is free to mint, so anyone trying the demo can top up. */
+export async function mintTestUsdc(wallet: Wallet, dollars: number) {
+  const hash = await wallet.writeContract({
+    address: USDC_ADDRESS,
+    abi: parseAbi(["function mint(address to, uint256 amount)"]),
+    functionName: "mint",
+    args: [wallet.account.address, parseUnits(String(dollars), 6)],
+  });
+  await publicClient.waitForTransactionReceipt({ hash });
+}
+
+export const ethBalance = (address: Address) => publicClient.getBalance({ address });
+
 export const usdcBalance = (address: Address) =>
   publicClient.readContract({ address: USDC_ADDRESS, abi: erc20Abi, functionName: "balanceOf", args: [address] });
 
@@ -99,8 +115,13 @@ export function explain(err: unknown): string {
       const name = revert.data?.errorName ?? "";
       return FRIENDLY[name] ?? `The contract refused: ${name || revert.shortMessage}`;
     }
+    if (/insufficient funds|exceeds the balance/i.test(err.message)) {
+      return "This demo wallet is out of free test ETH for network fees. See the note at the top of the page.";
+    }
     if (err.shortMessage.includes("fetch") || err.shortMessage.includes("HTTP")) {
-      return "Can't reach the local blockchain. Is Anvil running in another Terminal tab?";
+      return IS_TESTNET
+        ? "Can't reach the Base Sepolia network right now. Wait a moment and try again."
+        : "Can't reach the local blockchain. Is Anvil running in another Terminal tab?";
     }
     return err.shortMessage;
   }

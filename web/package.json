@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "abi": "node scripts/gen-abi.mjs"
+    "abi": "node scripts/gen-abi.mjs",
+    "dev:testnet": "vite --mode testnet",
+    "build:testnet": "tsc -b && vite build --mode testnet"
   },
   "dependencies": {
     "html5-qrcode": "^2.3.8",

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { handoffAbi } from "../abi";
-import { approveUsdc, explain, nameOf, publicClient, sendHandoff, usd, type Wallet } from "../chain";
+import { approveUsdc, explain, explorerLink, nameOf, publicClient, sendHandoff, usd, type Wallet } from "../chain";
 import { HANDOFF_ADDRESS } from "../config";
 import { ago, loadHistory, type HistoryItem } from "../history";
 import { go } from "../route";
@@ -113,7 +113,16 @@ export function TicketPage({ id, wallet, refreshKey, onChange }: { id: string; w
           <p className="muted">{eventDate(t.startTime)}</p>
           <dl>
             <dt>Current owner</dt>
-            <dd><strong>{nameOf(t.owner)}</strong> <span className="mono">{t.owner.slice(0, 6)}…{t.owner.slice(-4)}</span></dd>
+            <dd>
+              <strong>{nameOf(t.owner)}</strong>{" "}
+              {explorerLink("address", t.owner) ? (
+                <a className="mono" href={explorerLink("address", t.owner)!} target="_blank" rel="noreferrer">
+                  {t.owner.slice(0, 6)}…{t.owner.slice(-4)}
+                </a>
+              ) : (
+                <span className="mono">{t.owner.slice(0, 6)}…{t.owner.slice(-4)}</span>
+              )}
+            </dd>
             <dt>Status</dt>
             <dd>{t.checkedIn ? "Used" : t.listedPrice > 0n ? `For sale at ${usd(t.listedPrice)}` : "Not for sale"}</dd>
             <dt>Face value</dt>
@@ -157,7 +166,17 @@ export function TicketPage({ id, wallet, refreshKey, onChange }: { id: string; w
             {history.map((h) => (
               <li key={`${h.block}-${h.index}`} className={h.kind}>
                 <span>{h.text}</span>
-                <time className="muted small">{ago(h.time)} · block {h.block.toString()}</time>
+                <time className="muted small">
+                  {ago(h.time)} · block {h.block.toString()}
+                  {explorerLink("tx", h.tx) && (
+                    <>
+                      {" · "}
+                      <a href={explorerLink("tx", h.tx)!} target="_blank" rel="noreferrer">
+                        proof on Basescan
+                      </a>
+                    </>
+                  )}
+                </time>
               </li>
             ))}
           </ol>

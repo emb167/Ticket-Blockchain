@@ -63,6 +63,9 @@ contract Handoff is ERC721, ReentrancyGuard, Ownable {
     uint256 public constant CHECKIN_WINDOW = 5 minutes; // how long a door QR stays valid
 
     IERC20 public immutable usdc;
+    /// Block this contract was deployed in. Apps read history from here instead of block 0,
+    /// because public RPC nodes reject log queries over very large block ranges.
+    uint256 public immutable deployBlock;
     address public treasury;
     uint16 public platformFeeBps;
 
@@ -128,6 +131,7 @@ contract Handoff is ERC721, ReentrancyGuard, Ownable {
         }
         if (platformFeeBps_ > MAX_PLATFORM_FEE_BPS) revert FeeTooHigh();
         usdc = usdc_;
+        deployBlock = block.number;
         treasury = treasury_;
         platformFeeBps = platformFeeBps_;
     }

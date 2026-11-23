@@ -259,6 +259,19 @@ export const handoffAbi = [
   },
   {
     "type": "function",
+    "name": "deployBlock",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "eventInfo",
     "inputs": [
       {

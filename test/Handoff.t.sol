@@ -65,6 +65,10 @@ contract HandoffTest is Test {
         return abi.encodePacked(r, s, v);
     }
 
+    function test_RecordsDeployBlock() public view {
+        assertEq(handoff.deployBlock(), block.number);
+    }
+
     // ------------------------------------------------------- primary sale
 
     function test_PrimarySalePaysOrganizerFaceValue() public {

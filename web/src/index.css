@@ -157,3 +157,7 @@ details { align-self: stretch; }
 
 footer { margin-top: 48px; color: var(--muted); font-size: 12px; }
 code { background: #eee; padding: 1px 5px; border-radius: 4px; }
+.who.topup { border-style: dashed; }
+.demo-note { opacity: 0.8; font-size: 12px; }
+.demo-bar button:disabled { opacity: 0.5; }
+footer a, .timeline a, a.mono { color: var(--accent); }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { addressOf, publicClient, usd, usdcBalance, walletFor } from "./chain";
-import { DEMO_ACCOUNTS } from "./config";
+import { addressOf, ethBalance, explain, explorerLink, mintTestUsdc, publicClient, usd, usdcBalance, walletFor } from "./chain";
+import { DEMO_ACCOUNTS, DEMO_KEYS_MISSING, HANDOFF_ADDRESS, IS_TESTNET, LOW_GAS_WEI } from "./config";
 import { go, useRoute } from "./route";
 import { Home } from "./components/Home";
 import { TicketPage } from "./components/TicketPage";
@@ -21,6 +21,8 @@ export default function App() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [balances, setBalances] = useState<bigint[]>([]);
   const [online, setOnline] = useState<boolean | null>(null);
+  const [gas, setGas] = useState<bigint | null>(null);
+  const [minting, setMinting] = useState("");
 
   const wallet = useMemo(() => walletFor(DEMO_ACCOUNTS[who].key), [who]);
   const refresh = () => setRefreshKey((k) => k + 1);
@@ -33,6 +35,21 @@ export default function App() {
       .then(setBalances)
       .catch(() => setOnline(false));
   }, [refreshKey]);
+
+  useEffect(() => {
+    ethBalance(wallet.account.address).then(setGas).catch(() => setGas(null));
+  }, [wallet, refreshKey]);
+
+  async function topUp() {
+    setMinting("Adding $100 test USDC…");
+    try {
+      await mintTestUsdc(wallet, 100);
+      setMinting("");
+      refresh();
+    } catch (err) {
+      setMinting(explain(err));
+    }
+  }
 
   return (
     <>
@@ -51,6 +68,10 @@ export default function App() {
             <span>{balances[i] !== undefined ? usd(balances[i]) : "…"}</span>
           </button>
         ))}
+        <button className="who topup" onClick={topUp} disabled={!!minting && minting.startsWith("Adding")} title="Test USDC is free and worthless">
+          + $100 test USDC
+        </button>
+        {minting && <span className="demo-note">{minting}</span>}
       </div>
 
       <div className="app">
@@ -73,8 +94,23 @@ export default function App() {
 
         {online === false && (
           <p className="status error banner">
-            Can't reach the local blockchain. Start it with <code>anvil</code> in a Terminal tab, run the DeployLocal
-            script, then reload this page.
+            {IS_TESTNET ? (
+              "Can't reach the Base Sepolia test network right now. Wait a moment and reload."
+            ) : (
+              <>
+                Can't reach the local blockchain. Start it with <code>anvil</code> in a Terminal tab, run the DeployLocal
+                script, then reload this page.
+              </>
+            )}
+          </p>
+        )}
+        {DEMO_KEYS_MISSING && (
+          <p className="status error banner">Setup needed: the VITE_DEMO_KEYS setting is missing, so the demo wallets can't sign anything.</p>
+        )}
+        {online && gas !== null && gas < LOW_GAS_WEI && (
+          <p className="status error banner">
+            {DEMO_ACCOUNTS[who].name}'s demo wallet is out of free test ETH for network fees. Refill it at a Base Sepolia
+            faucet with this address: <code>{wallet.account.address}</code>
           </p>
         )}
 
@@ -87,8 +123,21 @@ export default function App() {
         </main>
 
         <footer>
-          Local demo on Anvil (chain 31337). The demo bar switches between Anvil's public test accounts so one person can
-          play every role. Never use them with real money.
+          {IS_TESTNET ? (
+            <>
+              Running on Base Sepolia, a public test network: everything here is real blockchain activity, but the money is
+              free test tokens. The demo bar switches between four demo wallets so one person can play every role.{" "}
+              <a href={explorerLink("address", HANDOFF_ADDRESS)!} target="_blank" rel="noreferrer">
+                See the contract on Basescan
+              </a>
+              .
+            </>
+          ) : (
+            <>
+              Local demo on Anvil (chain 31337). The demo bar switches between Anvil's public test accounts so one person
+              can play every role. Never use them with real money.
+            </>
+          )}
         </footer>
       </div>
     </>
